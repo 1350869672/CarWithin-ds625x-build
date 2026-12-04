@@ -1,0 +1,55 @@
+﻿name: build-ipa
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode 版本
+        run: |
+          xcodebuild -version
+          xcode-select -p
+
+      - name: 编译（未签名，arm64）
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project TDSCarKit.xcodeproj \
+            -scheme TDSCarKit \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            ENABLE_BITCODE=NO \
+            build
+
+      - name: 打包 IPA
+        run: |
+          set -euo pipefail
+          APP="build/Build/Products/Release-iphoneos/TDSCarKit.app"
+          test -d "$APP"
+          rm -rf Payload && mkdir -p Payload
+          cp -R "$APP" Payload/
+          VER=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist")
+          BUILD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Info.plist")
+          OUT="CarWithin-${VER}-${BUILD}-ds625x-unsigned.ipa"
+          zip -qry "$OUT" Payload
+          rm -rf Payload
+          echo "IPA=$OUT" >> "$GITHUB_ENV"
+          ls -lh "$OUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CarWithin-ds625x-unsigned-ipa
+          path: "*.ipa"
+          if-no-files-found: error
+          retention-days: 30
