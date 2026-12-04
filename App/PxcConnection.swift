@@ -475,7 +475,8 @@ final class PxcConnection: @unchecked Sendable {
         case 0x10200:
             // 夜间模式通知（{"night":true}）。必须回 0x10201，否则仪表会反复重发。
             try reply(socket, request, payload: Data())
-            if let night = (try? TailingProtocol.object(request.payload))["night"] as? Bool {
+            let nightObject = (try? TailingProtocol.object(request.payload)) ?? [:]
+            if let night = nightObject["night"] as? Bool {
                 log("\(dashboard) 仪表通知夜间模式=\(night)")
             }
         case 0x20590:
