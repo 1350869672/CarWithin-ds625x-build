@@ -23,7 +23,7 @@ def add(key, value): objects.append(f'{uid(key)} = {{ {value} }};'); return uid(
 sources = sorted([*root.glob('App/*.swift'), *root.glob('App/*.m'), *root.glob('App/*.c'), *(root / 'Sources/TDSCarKitCore').rglob('*.swift'), *root.glob('Sources/CTDSCarKitCrypto/*.c')])
 refs = []; builds = []
 for path in sources:
-    relative = str(path.relative_to(root))
+    relative = path.relative_to(root).as_posix()
     filetype = {'.c':'sourcecode.c.c', '.m':'sourcecode.c.objc', '.swift':'sourcecode.swift'}[path.suffix]
     ref = add('ref:'+relative, f'isa = PBXFileReference; lastKnownFileType = {filetype}; path = {q(relative)}; sourceTree = "<group>";')
     refs.append(ref)
@@ -54,14 +54,14 @@ refs.append(receiver_ref)
 resource_builds.append(add('build:'+receiver_path, f'isa = PBXBuildFile; fileRef = {receiver_ref};'))
 # Shared supporter snapshot and offline payment codes.
 for path in sorted(root.glob('App/Support/*')):
-    relative = str(path.relative_to(root))
+    relative = path.relative_to(root).as_posix()
     filetype = 'text.json' if path.suffix == '.json' else 'image.png'
     ref = add('ref:'+relative, f'isa = PBXFileReference; lastKnownFileType = {filetype}; path = {q(relative)}; sourceTree = "<group>";')
     refs.append(ref)
     resource_builds.append(add('build:'+relative, f'isa = PBXBuildFile; fileRef = {ref};'))
 # Bundle any staged MFi identity files at the app bundle root so the app can load them directly.
 for path in sorted(root.glob('App/BundledIdentity/*')):
-    relative = str(path.relative_to(root))
+    relative = path.relative_to(root).as_posix()
     ref = add('ref:'+relative, f'isa = PBXFileReference; lastKnownFileType = file; path = {q(relative)}; sourceTree = "<group>";')
     refs.append(ref)
     resource_builds.append(add('build:'+relative, f'isa = PBXBuildFile; fileRef = {ref};'))
